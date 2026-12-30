@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8-in-1 Brain &amp; Reflex Arcade</title>
+  <!-- Load Tailwind CSS for responsive styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100dvh;
+    }
+
+    /* 3D Card Flip for Memory Match */
+    .mm-card {
+      perspective: 700px;
+    }
+    .mm-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.28s ease;
+      transform-style: preserve-3d;
+    }
+    .mm-card.flipped .mm-inner,
+    .mm-card.matched .mm-inner {
+      transform: rotateY(180deg);
+    }
+    .mm-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mm-front {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid #334155;
+      color: #64748b;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+    .mm-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, #1e293b, #334155);
+      border: 2px solid #38bdf8;
+      font-size: 1.85rem;
+    }
+    .mm-card.matched .mm-back {
+      border-color: #22c55e;
+      background: linear-gradient(145deg, #14532d, #166534);
+    }
+
+    /* Color Grid Sprint Tile Glow */
+    .cg-tile {
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+      opacity: 0.82;
+    }
+    .cg-tile.active {
+      opacity: 1;
+      transform: scale(1.05);
+      box-shadow: 0 0 0 4px #ffffff, 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    .cg-tile.correct {
+      box-shadow: 0 0 0 4px #22c55e;
+    }
+    .cg-tile.wrong {
+      box-shadow: 0 0 0 4px #ef4444;
+    }
+
+    /* Aim Trainer Target Pulse */
+    .aim-target {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 15%, #38bdf8 40%, #0284c7 100%);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease;
+      border: 2px solid #e0f2fe;
+    }
+    .aim-target:active {
+      transform: translate(-50%, -50%) scale(0.86);
+    }
+
+    .hidden-view {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="flex items-start sm:items-center justify-center p-3 sm:p-5">
+  <main class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xl">
+    <!-- ==================== HUB / HOME SCREEN ==================== -->
+    <section id="view-hub">
+      <header class="text-center mb-5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-semibold mb-2">
+          <span>🎮</span> Instant Play • No Login
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">8-in-1 Brain &amp; Reflex Arcade</h1>
+        <p class="text-xs text-slate-400 mt-1">Tap any game below. Best scores save automatically.</p>
+      </header>
+
+      <div class="grid grid-cols-2 gap-3" id="hub-grid">
+        <!-- Populated dynamically with JS so best scores always stay up to date -->
+      </div>
+    </section>
+
+    <!-- ==================== SHARED GAME HEADER ==================== -->
+    <header id="game-header" class="hidden-view flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+      <button id="backBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-bold transition">
+        ← Hub
+      </button>
+      <div class="text-center flex-1 truncate">
+        <h2 id="activeGameTitle" class="text-base font-extrabold text-white truncate">Game</h2>
+        <div id="activeGameBest" class="text-[11px] text-emerald-400 font-semibold">Best: —</div>
+      </div>
+      <button id="shareBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition">
+        Share
+      </button>
+    </header>
+
+    <!-- ==================== GAME 1: REFLEX RUSH ==================== -->
+    <section id="view-reflex" class="hidden-view">
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2.5 text-center">
+          <div class="text-[11px] uppercase text-slate-400 font-semibold">Last</div>
+          <div id="rr-last" class="text-xl font-extrabold text-sky-400">—</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2.5 text-center">
+          <div class="text-[11px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="rr-best" class="text-xl font-extrabold text-emerald-400">—</div>
+        </div>
+      </div>
+      <button id="rr-pad" type="button" class="w-full h-56 rounded-3xl bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center p-4 text-center transition active:scale-[0.98]">
+        <div id="rr-icon" class="text-4xl mb-2">⚡</div>
+        <div id="rr-text" class="text-xl font-extrabold text-white">Tap to Start</div>
+        <div id="rr-sub" class="text-xs text-slate-300 mt-1">Wait for green, then tap as fast as possible!</div>
+      </button>
+    </section>
+
+    <!-- ==================== GAME 2: MEMORY MATCH ==================== -->
+    <section id="view-memory" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Moves</div>
+          <div id="mm-moves" class="text-lg font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Time</div>
+          <div id="mm-time" class="text-lg font-extrabold text-sky-400">0s</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="mm-best" class="text-lg font-extrabold text-emerald-400">—</div>
+        </div>
+      </div>
+      <div id="mm-board" class="grid grid-cols-4 gap-2 mb-3"></div>
+      <div id="mm-status" class="text-center text-xs font-semibold text-sky-300 min-h-[20px] mb-3">Tap any card to start!</div>
+      <button id="mm-reset" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        New Game
+      </button>
+    </section>
+
+    <!-- ==================== GAME 3: COLOR GRID SPRINT ==================== -->
+    <section id="view-colorgrid" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Score</div>
+          <div id="cg-score" class="text-lg font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Round</div>
+          <div id="cg-round" class="text-lg font-extrabold text-sky-400">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="cg-best" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+      </div>
+      <div id="cg-prompt" class="text-center text-sm font-bold text-sky-300 min-h-[24px] mb-3">Tap Start to watch the sequence</div>
+      <div id="cg-grid" class="grid grid-cols-3 gap-2.5 mb-4"></div>
+      <button id="cg-start" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        Start Game
+      </button>
+    </section>
+
+    <!-- ==================== GAME 4: MATH BLITZ ==================== -->
+    <section id="view-math" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Score</div>
+          <div id="mb-score" class="text-lg font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Time</div>
+          <div id="mb-time" class="text-lg font-extrabold text-sky-400">30s</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Streak</div>
+          <div id="mb-streak" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+      </div>
+      <div class="bg-slate-950/70 border border-slate-800 rounded-3xl p-6 text-center mb-4">
+        <div id="mb-question" class="text-3xl font-extrabold text-white tracking-wide">Ready?</div>
+        <div id="mb-feedback" class="text-xs font-semibold text-slate-400 mt-2 min-h-[16px]">30-second mental math blitz</div>
+      </div>
+      <div id="mb-options" class="grid grid-cols-2 gap-2.5 mb-3"></div>
+      <button id="mb-start" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        Start Blitz
+      </button>
+    </section>
+
+    <!-- ==================== GAME 5: STROOP COLOR TAP ==================== -->
+    <section id="view-stroop" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Score</div>
+          <div id="st-score" class="text-lg font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Time</div>
+          <div id="st-time" class="text-lg font-extrabold text-sky-400">30s</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="st-best" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+      </div>
+      <div class="bg-slate-950/70 border border-slate-800 rounded-3xl p-6 text-center mb-4">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Tap the INK COLOR</div>
+        <div id="st-word" class="text-4xl font-extrabold tracking-wide">START</div>
+        <div id="st-feedback" class="text-xs font-semibold text-slate-400 mt-2 min-h-[16px]">Ignore the word, match the color!</div>
+      </div>
+      <div id="st-options" class="grid grid-cols-2 gap-2.5 mb-3"></div>
+      <button id="st-start" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        Start Game
+      </button>
+    </section>
+
+    <!-- ==================== GAME 6: NUMBER SPRINT ==================== -->
+    <section id="view-numbers" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Next</div>
+          <div id="ns-next" class="text-lg font-extrabold text-white">1</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Time</div>
+          <div id="ns-time" class="text-lg font-extrabold text-sky-400">0.0s</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="ns-best" class="text-lg font-extrabold text-emerald-400">—</div>
+        </div>
+      </div>
+      <div id="ns-grid" class="grid grid-cols-4 gap-2 mb-3"></div>
+      <div id="ns-status" class="text-center text-xs font-semibold text-sky-300 min-h-[20px] mb-3">Tap 1 to start the clock!</div>
+      <button id="ns-reset" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        Shuffle Grid
+      </button>
+    </section>
+
+    <!-- ==================== GAME 7: AIM TRAINER ==================== -->
+    <section id="view-aim" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Hits</div>
+          <div id="at-score" class="text-lg font-extrabold text-white">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Time</div>
+          <div id="at-time" class="text-lg font-extrabold text-sky-400">20s</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="at-best" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+      </div>
+      <div id="at-box" class="relative w-full h-64 bg-slate-950/80 border-2 border-slate-800 rounded-3xl overflow-hidden mb-3 flex items-center justify-center">
+        <div id="at-msg" class="text-sm font-semibold text-slate-400 text-center px-4">Tap Start to pop targets for 20s</div>
+      </div>
+      <button id="at-start" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        Start Aim Trainer
+      </button>
+    </section>
+
+    <!-- ==================== GAME 8: TIC-TAC-TOE VS AI ==================== -->
+    <section id="view-ttt" class="hidden-view">
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Streak</div>
+          <div id="ttt-streak" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+          <div id="ttt-best" class="text-lg font-extrabold text-sky-400">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-2 text-center">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">You</div>
+          <div class="text-lg font-extrabold text-white">X</div>
+        </div>
+      </div>
+      <div id="ttt-status" class="text-center text-sm font-bold text-sky-300 min-h-[24px] mb-3">Your turn (X)</div>
+      <div id="ttt-board" class="grid grid-cols-3 gap-2.5 mb-4"></div>
+      <button id="ttt-reset" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-bold text-sm transition">
+        New Round
+      </button>
+    </section>
+  </main>
+
+  <script>
+    // ==================== STORAGE HELPERS ====================
+    const Store = {
+      get(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, val) {
+        try {
+          localStorage.setItem(key, String(val));
+        } catch (e) {}
+      }
+    };
+
+    const GAMES = [
+      { id: "reflex", icon: "⚡", title: "Reflex Rush", desc: "Tap on green (ms)", key: "arcade_best_reflex", format: (v) => v ? `${v} ms` : "—" },
+      { id: "memory", icon: "🧠", title: "Memory Match", desc: "8 emoji pairs", key: "arcade_best_memory", format: (v) => v ? `${v} moves` : "—" },
+      { id: "colorgrid", icon: "🎨", title: "Color Grid Sprint", desc: "Simon sequence", key: "arcade_best_colorgrid", format: (v) => v ? `${v} pts` : "0 pts" },
+      { id: "math", icon: "➕", title: "Math Blitz", desc: "30s mental math", key: "arcade_best_math", format: (v) => v ? `${v} pts` : "0 pts" },
+      { id: "stroop", icon: "🌈", title: "Stroop Color Tap", desc: "Match ink color", key: "arcade_best_stroop", format: (v) => v ? `${v} pts` : "0 pts" },
+      { id: "numbers", icon: "🔢", title: "Number Sprint", desc: "Tap 1 to 16 fast", key: "arcade_best_numbers", format: (v) => v ? `${v}s` : "—" },
+      { id: "aim", icon: "🎯", title: "Aim Trainer", desc: "20s target hits", key: "arcade_best_aim", format: (v) => v ? `${v} hits` : "0 hits" },
+      { id: "ttt", icon: "❌", title: "Tic-Tac-Toe AI", desc: "Smart AI streak", key: "arcade_best_ttt", format: (v) => v ? `${v} win streak` : "0 streak" }
+    ];
+
+    let activeGame = null;
+    let lastShareText = "Check out this 8-in-1 Brain & Reflex Arcade! Play instantly with no login:";
+
+    const hubView = document.getElementById("view-hub");
+    const hubGrid = document.getElementById("hub-grid");
+    const gameHeader = document.getElementById("game-header");
+    const activeGameTitle = document.getElementById("activeGameTitle");
+    const activeGameBest = document.getElementById("activeGameBest");
+    const backBtn = document.getElementById("backBtn");
+    const shareBtn = document.getElementById("shareBtn");
+
+    function renderHub() {
+      hubGrid.innerHTML = "";
+      GAMES.forEach((g) => {
+        const raw = Store.get(g.key);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700/80 rounded-2xl p-3.5 text-left transition active:scale-95 flex flex-col justify-between min-h-[112px] shadow-lg";
+        btn.innerHTML = `
+          <div>
+            <div class="text-2xl mb-1.5">${g.icon}</div>
+            <div class="text-sm font-extrabold text-white leading-tight">${g.title}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${g.desc}</div>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-700/70 text-[11px] font-bold text-emerald-400">
+            Best: ${g.format(raw)}
+          </div>
+        `;
+        btn.addEventListener("click", () => openGame(g.id));
+        hubGrid.appendChild(btn);
+      });
+    }
+
+    function updateHeaderBest(gameId) {
+      const g = GAMES.find((x) => x.id === gameId);
+      if (!g) return;
+      activeGameTitle.textContent = `${g.icon} ${g.title}`;
+      activeGameBest.textContent = `Best: ${g.format(Store.get(g.key))}`;
+    }
+
+    function stopAllTimers() {
+      rrCleanup();
+      mmCleanup();
+      mbCleanup();
+      stCleanup();
+      nsCleanup();
+      atCleanup();
+    }
+
+    function openGame(id) {
+      stopAllTimers();
+      activeGame = id;
+      hubView.classList.add("hidden-view");
+      gameHeader.classList.remove("hidden-view");
+      GAMES.forEach((g) => {
+        document.getElementById(`view-${g.id}`).classList.add("hidden-view");
+      });
+      document.getElementById(`view-${id}`).classList.remove("hidden-view");
+      updateHeaderBest(id);
+
+      if (id === "reflex") rrInit();
+      if (id === "memory") mmInit();
+      if (id === "colorgrid") cgInit();
+      if (id === "math") mbInit();
+      if (id === "stroop") stInit();
+      if (id === "numbers") nsInit();
+      if (id === "aim") atInit();
+      if (id === "ttt") tttInit();
+    }
+
+    function goHub() {
+      stopAllTimers();
+      activeGame = null;
+      GAMES.forEach((g) => {
+        document.getElementById(`view-${g.id}`).classList.add("hidden-view");
+      });
+      gameHeader.classList.add("hidden-view");
+      hubView.classList.remove("hidden-view");
+      renderHub();
+    }
+
+    backBtn.addEventListener("click", goHub);
+    shareBtn.addEventListener("click", () => {
+      const url = window.location.href;
+      const text = `${lastShareText} ${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    });
+
+    // ==================== 1. REFLEX RUSH ====================
+    let rrState = "idle", rrTimer = null, rrStart = 0;
+    const rrPad = document.getElementById("rr-pad");
+    const rrIcon = document.getElementById("rr-icon");
+    const rrText = document.getElementById("rr-text");
+    const rrSub = document.getElementById("rr-sub");
+    const rrLast = document.getElementById("rr-last");
+    const rrBest = document.getElementById("rr-best");
+
+    function rrCleanup() {
+      clearTimeout(rrTimer);
+      rrTimer = null;
+      rrState = "idle";
+    }
+    function rrInit() {
+      rrCleanup();
+      const b = Store.get("arcade_best_reflex");
+      rrBest.textContent = b ? `${b} ms` : "—";
+      rrPad.className = "w-full h-56 rounded-3xl bg-slate-800 border-2 border-slate-700 flex flex-col items-center justify-center p-4 text-center transition active:scale-[0.98]";
+      rrIcon.textContent = "⚡";
+      rrText.textContent = "Tap to Start";
+      rrSub.textContent = "Wait for green, then tap as fast as possible!";
+    }
+    rrPad.addEventListener("click", () => {
+      if (rrState === "idle" || rrState === "result" || rrState === "early") {
+        rrState = "waiting";
+        rrPad.className = "w-full h-56 rounded-3xl bg-rose-600 border-2 border-rose-400 flex flex-col items-center justify-center p-4 text-center transition";
+        rrIcon.textContent = "⏳";
+        rrText.textContent = "Wait for Green...";
+        rrSub.textContent = "Don't tap yet!";
+        const delay = 1400 + Math.random() * 2600;
+        rrTimer = setTimeout(() => {
+          rrState = "go";
+          rrStart = performance.now();
+          rrPad.className = "w-full h-56 rounded-3xl bg-emerald-500 border-2 border-emerald-200 flex flex-col items-center justify-center p-4 text-center transition";
+          rrIcon.textContent = "🟢";
+          rrText.textContent = "TAP NOW!";
+          rrSub.textContent = "Go! Go! Go!";
+        }, delay);
+      } else if (rrState === "waiting") {
+        clearTimeout(rrTimer);
+        rrState = "early";
+        rrPad.className = "w-full h-56 rounded-3xl bg-amber-600 border-2 border-amber-300 flex flex-col items-center justify-center p-4 text-center transition";
+        rrIcon.textContent = "⚠️";
+        rrText.textContent = "Too Soon!";
+        rrSub.textContent = "False start. Tap to try again.";
+      } else if (rrState === "go") {
+        const ms = Math.round(performance.now() - rrStart);
+        rrState = "result";
+        rrLast.textContent = `${ms} ms`;
+        const prev = Number(Store.get("arcade_best_reflex") || Infinity);
+        if (ms < prev) {
+          Store.set("arcade_best_reflex", ms);
+          rrBest.textContent = `${ms} ms`;
+          updateHeaderBest("reflex");
+        }
+        lastShareText = `I hit ${ms} ms in Reflex Rush on the 8-in-1 Brain & Reflex Arcade!`;
+        rrPad.className = "w-full h-56 rounded-3xl bg-sky-600 border-2 border-sky-300 flex flex-col items-center justify-center p-4 text-center transition";
+        rrIcon.textContent = "🏆";
+        rrText.textContent = `${ms} ms`;
+        rrSub.textContent = "Tap to play again";
+      }
+    });
+
+    // ==================== 2. MEMORY MATCH ====================
+    const MM_ICONS = ["🚀", "⚡", "🎯", "🔥", "💎", "🌙", "🎧", "🍀"];
+    let mmFirst = null, mmSecond = null, mmLock = false, mmMoves = 0, mmMatched = 0, mmSec = 0, mmTimer = null, mmStarted = false;
+    const mmBoard = document.getElementById("mm-board");
+    const mmMovesEl = document.getElementById("mm-moves");
+    const mmTimeEl = document.getElementById("mm-time");
+    const mmBestEl = document.getElementById("mm-best");
+    const mmStatus = document.getElementById("mm-status");
+
+    function mmCleanup() {
+      clearInterval(mmTimer);
+      mmTimer = null;
+    }
+    function mmInit() {
+      mmCleanup();
+      mmFirst = null; mmSecond = null; mmLock = false; mmMoves = 0; mmMatched = 0; mmSec = 0; mmStarted = false;
+      mmMovesEl.textContent = "0";
+      mmTimeEl.textContent = "0s";
+      const b = Store.get("arcade_best_memory");
+      mmBestEl.textContent = b ? `${b}m` : "—";
+      mmStatus.textContent = "Tap any card to start!";
+
+      const deck = [...MM_ICONS, ...MM_ICONS];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      mmBoard.innerHTML = "";
+      deck.forEach((icon) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mm-card aspect-square active:scale-95 transition-transform";
+        btn.dataset.icon = icon;
+        btn.innerHTML = `<div class="mm-inner"><div class="mm-face mm-front">?</div><div class="mm-face mm-back">${icon}</div></div>`;
+        btn.addEventListener("click", () => {
+          if (mmLock || btn === mmFirst || btn.classList.contains("matched")) return;
+          if (!mmStarted) {
+            mmStarted = true;
+            mmStatus.textContent = "Find all 8 pairs!";
+            mmTimer = setInterval(() => {
+              mmSec += 1;
+              mmTimeEl.textContent = `${mmSec}s`;
+            }, 1000);
+          }
+          btn.classList.add("flipped");
+          if (!mmFirst) { mmFirst = btn; return; }
+          mmSecond = btn;
+          mmMoves += 1;
+          mmMovesEl.textContent = String(mmMoves);
+          if (mmFirst.dataset.icon === mmSecond.dataset.icon) {
+            mmFirst.classList.add("matched");
+            mmSecond.classList.add("matched");
+            mmMatched += 1;
+            mmFirst = null; mmSecond = null;
+            if (mmMatched === MM_ICONS.length) {
+              mmCleanup();
+              const prev = Number(Store.get("arcade_best_memory") || Infinity);
+              if (mmMoves < prev) {
+                Store.set("arcade_best_memory", mmMoves);
+                mmBestEl.textContent = `${mmMoves}m`;
+                updateHeaderBest("memory");
+                mmStatus.textContent = `🎉 New Best! ${mmMoves} moves in ${mmSec}s`;
+              } else {
+                mmStatus.textContent = `✅ Done! ${mmMoves} moves in ${mmSec}s`;
+              }
+              lastShareText = `I solved Memory Match in ${mmMoves} moves (${mmSec}s)!`;
+            }
+          } else {
+            mmLock = true;
+            setTimeout(() => {
+              mmFirst.classList.remove("flipped");
+              mmSecond.classList.remove("flipped");
+              mmFirst = null; mmSecond = null; mmLock = false;
+            }, 600);
+          }
+        });
+        mmBoard.appendChild(btn);
+      });
+    }
+    document.getElementById("mm-reset").addEventListener("click", mmInit);
+
+    // ==================== 3. COLOR GRID SPRINT ====================
+    const CG_COLORS = ["#ef4444", "#f59e0b", "#84cc16", "#10b981", "#06b6d4", "#3b82f6", "#8b5cf6", "#d946ef", "#f43f5e"];
+    let cgSeq = [], cgIdx = 0, cgScore = 0, cgRound = 0, cgShowing = false, cgPlaying = false;
+    const cgGrid = document.getElementById("cg-grid");
+    const cgScoreEl = document.getElementById("cg-score");
+    const cgRoundEl = document.getElementById("cg-round");
+    const cgBestEl = document.getElementById("cg-best");
+    const cgPrompt = document.getElementById("cg-prompt");
+    const cgStartBtn = document.getElementById("cg-start");
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    function cgInit() {
+      cgBestEl.textContent = Store.get("arcade_best_colorgrid", "0");
+      cgGrid.innerHTML = "";
+      CG_COLORS.forEach((hex, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cg-tile aspect-square rounded-2xl active:scale-95";
+        b.style.backgroundColor = hex;
+        b.addEventListener("click", () => cgTap(idx, b));
+        cgGrid.appendChild(b);
+      });
+    }
+    async function cgPlaySeq() {
+      cgShowing = true;
+      cgPrompt.textContent = "Watch closely...";
+      const tiles = [...cgGrid.children];
+      await sleep(400);
+      const speed = Math.max(220, 520 - cgRound * 30);
+      for (const i of cgSeq) {
+        if (activeGame !== "colorgrid") return;
+        tiles[i].classList.add("active");
+        await sleep(speed);
+        tiles[i].classList.remove("active");
+        await sleep(140);
+      }
+      cgIdx = 0;
+      cgShowing = false;
+      cgPrompt.textContent = `Your turn (${cgSeq.length})`;
+    }
+    function cgNext() {
+      cgRound += 1;
+      cgRoundEl.textContent = String(cgRound);
+      cgSeq.push(Math.floor(Math.random() * 9));
+      cgPlaySeq();
+    }
+    async function cgTap(idx, btn) {
+      if (!cgPlaying || cgShowing) return;
+      btn.classList.add("active");
+      await sleep(120);
+      btn.classList.remove("active");
+      if (cgSeq[cgIdx] === idx) {
+        btn.classList.add("correct");
+        setTimeout(() => btn.classList.remove("correct"), 200);
+        cgScore += 10 * cgRound;
+        cgScoreEl.textContent = String(cgScore);
+        const prev = Number(Store.get("arcade_best_colorgrid", "0"));
+        if (cgScore > prev) {
+          Store.set("arcade_best_colorgrid", cgScore);
+          cgBestEl.textContent = String(cgScore);
+          updateHeaderBest("colorgrid");
+        }
+        cgIdx += 1;
+        if (cgIdx === cgSeq.length) {
+          cgPrompt.textContent = "Nice! Next round...";
+          await sleep(500);
+          cgNext();
+        }
+      } else {
+        btn.classList.add("wrong");
+        setTimeout(() => btn.classList.remove("wrong"), 350);
+        cgPlaying = false;
+        cgPrompt.textContent = `Game Over! Score: ${cgScore}`;
+        cgStartBtn.textContent = "Play Again";
+        lastShareText = `I scored ${cgScore} pts (Round ${cgRound}) in Color Grid Sprint!`;
+      }
+    }
+    cgStartBtn.addEventListener("click", () => {
+      cgSeq = []; cgIdx = 0; cgScore = 0; cgRound = 0; cgPlaying = true;
+      cgScoreEl.textContent = "0"; cgRoundEl.textContent = "0";
+      cgStartBtn.textContent = "Restart";
+      cgNext();
+    });
+
+    // ==================== 4. MATH BLITZ ====================
+    let mbScore = 0, mbTime = 30, mbStreak = 0, mbAnswer = 0, mbTimer = null, mbActive = false;
+    const mbScoreEl = document.getElementById("mb-score");
+    const mbTimeEl = document.getElementById("mb-time");
+    const mbStreakEl = document.getElementById("mb-streak");
+    const mbQuestion = document.getElementById("mb-question");
+    const mbFeedback = document.getElementById("mb-feedback");
+    const mbOptions = document.getElementById("mb-options");
+    const mbStartBtn = document.getElementById("mb-start");
+
+    function mbCleanup() { clearInterval(mbTimer); mbTimer = null; mbActive = false; }
+    function mbInit() {
+      mbCleanup();
+      mbQuestion.textContent = "Ready?";
+      mbFeedback.textContent = "30-second mental math blitz";
+      mbOptions.innerHTML = "";
+    }
+    function mbNextQ() {
+      const ops = ["+", "-", "×"];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      let a = Math.floor(Math.random() * 12) + 2;
+      let b = Math.floor(Math.random() * 12) + 2;
+      if (op === "-" && b > a) [a, b] = [b, a];
+      if (op === "+") mbAnswer = a + b;
+      if (op === "-") mbAnswer = a - b;
+      if (op === "×") mbAnswer = a * b;
+      mbQuestion.textContent = `${a} ${op} ${b} = ?`;
+
+      const choices = new Set([mbAnswer]);
+      while (choices.size < 4) {
+        const delta = (Math.floor(Math.random() * 9) + 1) * (Math.random() < 0.5 ? -1 : 1);
+        choices.add(mbAnswer + delta);
+      }
+      const arr = [...choices].sort(() => Math.random() - 0.5);
+      mbOptions.innerHTML = "";
+      arr.forEach((val) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xl font-extrabold text-white active:scale-95 transition";
+        btn.textContent = String(val);
+        btn.addEventListener("click", () => {
+          if (!mbActive) return;
+          if (val === mbAnswer) {
+            mbStreak += 1;
+            const bonus = mbStreak >= 3 ? 2 : 1;
+            mbScore += 10 * bonus;
+            mbFeedback.textContent = mbStreak >= 3 ? `🔥 Streak x${bonus}!` : "✅ Correct!";
+            mbFeedback.className = "text-xs font-bold text-emerald-400 mt-2 min-h-[16px]";
+          } else {
+            mbStreak = 0;
+            mbFeedback.textContent = `❌ Was ${mbAnswer}`;
+            mbFeedback.className = "text-xs font-bold text-rose-400 mt-2 min-h-[16px]";
+          }
+          mbScoreEl.textContent = String(mbScore);
+          mbStreakEl.textContent = String(mbStreak);
+          mbNextQ();
+        });
+        mbOptions.appendChild(btn);
+      });
+    }
+    mbStartBtn.addEventListener("click", () => {
+      mbCleanup();
+      mbScore = 0; mbTime = 30; mbStreak = 0; mbActive = true;
+      mbScoreEl.textContent = "0"; mbTimeEl.textContent = "30s"; mbStreakEl.textContent = "0";
+      mbStartBtn.textContent = "Restart Blitz";
+      mbNextQ();
+      mbTimer = setInterval(() => {
+        mbTime -= 1;
+        mbTimeEl.textContent = `${mbTime}s`;
+        if (mbTime <= 0) {
+          mbCleanup();
+          const prev = Number(Store.get("arcade_best_math", "0"));
+          if (mbScore > prev) {
+            Store.set("arcade_best_math", mbScore);
+            updateHeaderBest("math");
+          }
+          mbQuestion.textContent = `Time Up!`;
+          mbFeedback.textContent = `Final Score: ${mbScore} pts`;
+          lastShareText = `I scored ${mbScore} pts in Math Blitz!`;
+        }
+      }, 1000);
+    });
+
+    // ==================== 5. STROOP COLOR TAP ====================
+    const ST_COLORS = [
+      { name: "RED", hex: "#ef4444" },
+      { name: "BLUE", hex: "#38bdf8" },
+      { name: "GREEN", hex: "#22c55e" },
+      { name: "YELLOW", hex: "#facc15" }
+    ];
+    let stScore = 0, stTime = 30, stInk = "", stTimer = null, stActive = false;
+    const stScoreEl = document.getElementById("st-score");
+    const stTimeEl = document.getElementById("st-time");
+    const stBestEl = document.getElementById("st-best");
+    const stWord = document.getElementById("st-word");
+    const stFeedback = document.getElementById("st-feedback");
+    const stOptions = document.getElementById("st-options");
+    const stStartBtn = document.getElementById("st-start");
+
+    function stCleanup() { clearInterval(stTimer); stTimer = null; stActive = false; }
+    function stInit() {
+      stCleanup();
+      stBestEl.textContent = Store.get("arcade_best_stroop", "0");
+      stWord.textContent = "READY";
+      stWord.style.color = "#f8fafc";
+      stOptions.innerHTML = "";
+    }
+    function stNext() {
+      const wordObj = ST_COLORS[Math.floor(Math.random() * ST_COLORS.length)];
+      let inkObj = ST_COLORS[Math.floor(Math.random() * ST_COLORS.length)];
+      while (inkObj.name === wordObj.name) {
+        inkObj = ST_COLORS[Math.floor(Math.random() * ST_COLORS.length)];
+      }
+      stInk = inkObj.name;
+      stWord.textContent = wordObj.name;
+      stWord.style.color = inkObj.hex;
+    }
+    stStartBtn.addEventListener("click", () => {
+      stCleanup();
+      stScore = 0; stTime = 30; stActive = true;
+      stScoreEl.textContent = "0"; stTimeEl.textContent = "30s";
+      stStartBtn.textContent = "Restart";
+      stFeedback.textContent = "Tap the button matching the INK COLOR!";
+      stOptions.innerHTML = "";
+      ST_COLORS.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-extrabold text-white active:scale-95 transition";
+        b.textContent = c.name;
+        b.addEventListener("click", () => {
+          if (!stActive) return;
+          if (c.name === stInk) {
+            stScore += 10;
+            stFeedback.textContent = "✅ Nice!";
+            stFeedback.className = "text-xs font-bold text-emerald-400 mt-2 min-h-[16px]";
+          } else {
+            stScore = Math.max(0, stScore - 5);
+            stFeedback.textContent = `❌ Ink was ${stInk}`;
+            stFeedback.className = "text-xs font-bold text-rose-400 mt-2 min-h-[16px]";
+          }
+          stScoreEl.textContent = String(stScore);
+          stNext();
+        });
+        stOptions.appendChild(b);
+      });
+      stNext();
+      stTimer = setInterval(() => {
+        stTime -= 1;
+        stTimeEl.textContent = `${stTime}s`;
+        if (stTime <= 0) {
+          stCleanup();
+          const prev = Number(Store.get("arcade_best_stroop", "0"));
+          if (stScore > prev) {
+            Store.set("arcade_best_stroop", stScore);
+            stBestEl.textContent = String(stScore);
+            updateHeaderBest("stroop");
+          }
+          stWord.textContent = "DONE!";
+          stWord.style.color = "#38bdf8";
+          stFeedback.textContent = `Final Score: ${stScore} pts`;
+          lastShareText = `I scored ${stScore} pts in Stroop Color Tap!`;
+        }
+      }, 1000);
+    });
+
+    // ==================== 6. NUMBER SPRINT ====================
+    let nsNextNum = 1, nsStart = 0, nsTimer = null;
+    const nsGrid = document.getElementById("ns-grid");
+    const nsNextEl = document.getElementById("ns-next");
+    const nsTimeEl = document.getElementById("ns-time");
+    const nsBestEl = document.getElementById("ns-best");
+    const nsStatus = document.getElementById("ns-status");
+
+    function nsCleanup() { clearInterval(nsTimer); nsTimer = null; }
+    function nsInit() {
+      nsCleanup();
+      nsNextNum = 1;
+      nsNextEl.textContent = "1";
+      nsTimeEl.textContent = "0.0s";
+      const b = Store.get("arcade_best_numbers");
+      nsBestEl.textContent = b ? `${b}s` : "—";
+      nsStatus.textContent = "Tap 1 to start the clock!";
+
+      const nums = Array.from({ length: 16 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+      nsGrid.innerHTML = "";
+      nums.forEach((n) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "aspect-square rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xl font-extrabold text-white active:scale-90 transition";
+        btn.textContent = String(n);
+        btn.addEventListener("click", () => {
+          if (n !== nsNextNum) return;
+          if (n === 1) {
+            nsStart = performance.now();
+            nsStatus.textContent = "Go! Tap up to 16!";
+            nsTimer = setInterval(() => {
+              nsTimeEl.textContent = `${((performance.now() - nsStart) / 1000).toFixed(1)}s`;
+            }, 100);
+          }
+          btn.className = "aspect-square rounded-2xl bg-emerald-600/30 border border-emerald-500 text-xl font-extrabold text-emerald-300";
+          btn.disabled = true;
+          nsNextNum += 1;
+          if (nsNextNum > 16) {
+            nsCleanup();
+            const finalSec = Number(((performance.now() - nsStart) / 1000).toFixed(1));
+            nsTimeEl.textContent = `${finalSec}s`;
+            nsNextEl.textContent = "✓";
+            const prev = Number(Store.get("arcade_best_numbers") || Infinity);
+            if (finalSec < prev) {
+              Store.set("arcade_best_numbers", finalSec);
+              nsBestEl.textContent = `${finalSec}s`;
+              updateHeaderBest("numbers");
+              nsStatus.textContent = `🎉 New Best: ${finalSec}s!`;
+            } else {
+              nsStatus.textContent = `✅ Finished in ${finalSec}s!`;
+            }
+            lastShareText = `I finished Number Sprint (1–16) in ${finalSec}s!`;
+          } else {
+            nsNextEl.textContent = String(nsNextNum);
+          }
+        });
+        nsGrid.appendChild(btn);
+      });
+    }
+    document.getElementById("ns-reset").addEventListener("click", nsInit);
+
+    // ==================== 7. AIM TRAINER ====================
+    let atScore = 0, atTime = 20, atTimer = null, atActive = false;
+    const atBox = document.getElementById("at-box");
+    const atMsg = document.getElementById("at-msg");
+    const atScoreEl = document.getElementById("at-score");
+    const atTimeEl = document.getElementById("at-time");
+    const atBestEl = document.getElementById("at-best");
+    const atStartBtn = document.getElementById("at-start");
+
+    function atCleanup() {
+      clearInterval(atTimer);
+      atTimer = null;
+      atActive = false;
+      const old = atBox.querySelector(".aim-target");
+      if (old) old.remove();
+    }
+    function atInit() {
+      atCleanup();
+      atBestEl.textContent = Store.get("arcade_best_aim", "0");
+      atMsg.style.display = "block";
+      atMsg.textContent = "Tap Start to pop targets for 20s";
+    }
+    function atSpawn() {
+      const old = atBox.querySelector(".aim-target");
+      if (old) old.remove();
+      const t = document.createElement("button");
+      t.type = "button";
+      t.className = "aim-target";
+      const x = 14 + Math.random() * 72;
+      const y = 16 + Math.random() * 68;
+      t.style.left = `${x}%`;
+      t.style.top = `${y}%`;
+      t.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!atActive) return;
+        atScore += 1;
+        atScoreEl.textContent = String(atScore);
+        atSpawn();
+      });
+      atBox.appendChild(t);
+    }
+    atStartBtn.addEventListener("click", () => {
+      atCleanup();
+      atScore = 0; atTime = 20; atActive = true;
+      atScoreEl.textContent = "0"; atTimeEl.textContent = "20s";
+      atMsg.style.display = "none";
+      atStartBtn.textContent = "Restart";
+      atSpawn();
+      atTimer = setInterval(() => {
+        atTime -= 1;
+        atTimeEl.textContent = `${atTime}s`;
+        if (atTime <= 0) {
+          atCleanup();
+          const prev = Number(Store.get("arcade_best_aim", "0"));
+          if (atScore > prev) {
+            Store.set("arcade_best_aim", atScore);
+            atBestEl.textContent = String(atScore);
+            updateHeaderBest("aim");
+          }
+          atMsg.style.display = "block";
+          atMsg.textContent = `Time Up! You hit ${atScore} targets.`;
+          lastShareText = `I hit ${atScore} targets in 20s in Aim Trainer!`;
+        }
+      }, 1000);
+    });
+
+    // ==================== 8. TIC-TAC-TOE VS AI ====================
+    let tttBoardState = Array(9).fill(null), tttOver = false, tttStreak = 0;
+    const tttBoard = document.getElementById("ttt-board");
+    const tttStatus = document.getElementById("ttt-status");
+    const tttStreakEl = document.getElementById("ttt-streak");
+    const tttBestEl = document.getElementById("ttt-best");
+
+    const TTT_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    function tttCheck(b) {
+      for (const [a, c, d] of TTT_WINS) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+      }
+      return b.includes(null) ? null : "draw";
+    }
+    function tttBestAiMove() {
+      // Win if possible
+      for (let i = 0; i < 9; i++) {
+        if (!tttBoardState[i]) {
+          tttBoardState[i] = "O";
+          if (tttCheck(tttBoardState) === "O") { tttBoardState[i] = null; return i; }
+          tttBoardState[i] = null;
+        }
+      }
+      // Block player win
+      for (let i = 0; i < 9; i++) {
+        if (!tttBoardState[i]) {
+          tttBoardState[i] = "X";
+          if (tttCheck(tttBoardState) === "X") { tttBoardState[i] = null; return i; }
+          tttBoardState[i] = null;
+        }
+      }
+      if (!tttBoardState[4]) return 4;
+      const open = tttBoardState.map((v, i) => v === null ? i : -1).filter((i) => i !== -1);
+      return open[Math.floor(Math.random() * open.length)];
+    }
+    function tttRender() {
+      tttBoard.innerHTML = "";
+      tttBoardState.forEach((val, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "aspect-square rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-3xl font-extrabold flex items-center justify-center active:scale-95 transition";
+        btn.textContent = val || "";
+        btn.style.color = val === "X" ? "#38bdf8" : "#f43f5e";
+        btn.addEventListener("click", () => {
+          if (tttOver || tttBoardState[idx]) return;
+          tttBoardState[idx] = "X";
+          tttRender();
+          let res = tttCheck(tttBoardState);
+          if (res) { tttEnd(res); return; }
+          tttStatus.textContent = "AI thinking...";
+          setTimeout(() => {
+            if (tttOver) return;
+            const ai = tttBestAiMove();
+            if (ai !== undefined) tttBoardState[ai] = "O";
+            tttRender();
+            res = tttCheck(tttBoardState);
+            if (res) tttEnd(res);
+            else tttStatus.textContent = "Your turn (X)";
+          }, 260);
+        });
+        tttBoard.appendChild(btn);
+      });
+    }
+    function tttEnd(res) {
+      tttOver = true;
+      if (res === "X") {
+        tttStreak += 1;
+        tttStatus.textContent = "🎉 You Win!";
+        const prev = Number(Store.get("arcade_best_ttt", "0"));
+        if (tttStreak > prev) {
+          Store.set("arcade_best_ttt", tttStreak);
+          tttBestEl.textContent = String(tttStreak);
+          updateHeaderBest("ttt");
+        }
+        lastShareText = `I'm on a ${tttStreak} win streak vs AI in Tic-Tac-Toe!`;
+      } else if (res === "O") {
+        tttStreak = 0;
+        tttStatus.textContent = "AI Wins! Streak reset.";
+      } else {
+        tttStatus.textContent = "It's a Draw!";
+      }
+      tttStreakEl.textContent = String(tttStreak);
+    }
+    function tttInit() {
+      tttBoardState = Array(9).fill(null);
+      tttOver = false;
+      tttStreakEl.textContent = String(tttStreak);
+      tttBestEl.textContent = Store.get("arcade_best_ttt", "0");
+      tttStatus.textContent = "Your turn (X)";
+      tttRender();
+    }
+    document.getElementById("ttt-reset").addEventListener("click", tttInit);
+
+    // Boot Hub
+    renderHub();
+  </script>
+</body>
+</html>
